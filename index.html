@@ -1,210 +1,316 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CloudStock · Inventario en la Nube</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Segoe UI', Arial, sans-serif;
-      background: #f0f4f8;
-      color: #1a202c;
-      padding: 20px;
-      line-height: 1.6;
-    }
-    header {
-      background: linear-gradient(135deg, #2b6cb0, #4299e1);
-      color: white;
-      padding: 30px 20px;
-      border-radius: 12px;
-      text-align: center;
-      margin-bottom: 25px;
-    }
-    header h1 { font-size: 2rem; margin-bottom: 8px; }
-    header p { opacity: 0.9; }
-    .container { max-width: 900px; margin: 0 auto; }
-    .card {
-      background: white;
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    }
-    h2 { color: #2b6cb0; margin-bottom: 15px; font-size: 1.3rem; }
-    form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
-    input {
-      flex: 1;
-      min-width: 140px;
-      padding: 10px;
-      border: 2px solid #cbd5e0;
-      border-radius: 8px;
-      font-size: 1rem;
-    }
-    input:focus { outline: none; border-color: #4299e1; }
-    button {
-      padding: 10px 18px;
-      background: #2b6cb0;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 1rem;
-      font-weight: 600;
-      transition: background 0.2s;
-    }
-    button:hover { background: #2c5282; }
-    button.eliminar { background: #e53e3e; padding: 6px 12px; font-size: 0.85rem; }
-    button.eliminar:hover { background: #c53030; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
-    th { background: #edf2f7; color: #2d3748; font-size: 0.9rem; text-transform: uppercase; }
-    tr:hover { background: #f7fafc; }
-    .stock-bajo { color: #e53e3e; font-weight: bold; }
-    .stock-ok { color: #38a169; font-weight: bold; }
-    .total { font-weight: bold; color: #2b6cb0; }
-    #mensaje { padding: 10px; border-radius: 8px; margin-bottom: 15px; display: none; }
-    #mensaje.ok { background: #c6f6d5; color: #22543d; display: block; }
-    #mensaje.error { background: #fed7d7; color: #742a2a; display: block; }
-    footer { text-align: center; color: #718096; padding: 20px; font-size: 0.9rem; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudStock · Inventario en la Nube</title>
+<style>
+  :root{--bg:#f4f6fb;--card:#fff;--ink:#1c2333;--muted:#667085;--line:#e3e7ef;--brand:#2563eb;--ok:#16a34a;--warn:#d97706;--bad:#dc2626}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--brand);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  header h1{margin:0;font-size:1.25rem}
+  header small{opacity:.85;display:block;font-weight:400}
+  main{max-width:1000px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+  .banner{padding:10px 14px;border-radius:8px;margin-bottom:12px;font-size:.92rem}
+  .banner.err{background:#fee2e2;color:#7f1d1d}
+  .banner.warn{background:#fef3c7;color:#78350f}
+  .banner.ok{background:#dcfce7;color:#14532d}
+  .hidden{display:none!important}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .stat b{display:block;font-size:1.4rem}
+  .stat span{color:var(--muted);font-size:.85rem}
+  form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+  label{font-size:.82rem;color:var(--muted);display:block;margin-bottom:3px}
+  input,select,button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;width:100%}
+  input.invalid{border-color:var(--bad)}
+  .fe{color:var(--bad);font-size:.78rem;min-height:1em}
+  button{cursor:pointer;width:auto;background:var(--brand);color:#fff;border:none}
+  button.sec{background:#e8edf7;color:var(--ink)}
+  button.danger{background:var(--bad)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+  @media(max-width:640px){.filters{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:.95rem}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+  .tw{overflow-x:auto}
+  .badge{padding:2px 8px;border-radius:999px;font-size:.75rem;font-weight:600}
+  .b-ok{background:#dcfce7;color:#166534}.b-low{background:#fef3c7;color:#92400e}.b-zero{background:#fee2e2;color:#991b1b}
+  .stock{display:inline-flex;align-items:center;gap:6px}
+  .stock button{padding:2px 9px}
+  .actions{display:flex;gap:6px}
+  .empty{color:var(--muted);text-align:center;padding:20px}
+  #user{font-size:.85rem}
+  header button{background:#fff;color:var(--brand)}
+</style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>☁️ CloudStock</h1>
-      <p>Inventario en la Nube — Unidad I</p>
-      <p><strong>Autor:</strong> Tu Nombre Aquí</p>
-    </header>
-
-    <div class="card">
-      <h2>Agregar producto</h2>
-      <div id="mensaje"></div>
-      <form id="formProducto">
-        <input type="text" id="nombre" placeholder="Nombre del producto" required>
-        <input type="number" id="cantidad" placeholder="Cantidad" min="0" required>
-        <input type="number" id="precio" placeholder="Precio" min="0" step="0.01" required>
-        <button type="submit">Agregar</button>
-      </form>
-    </div>
-
-    <div class="card">
-      <h2>Inventario</h2>
-      <input type="text" id="filtro" placeholder="🔍 Filtrar por nombre..." style="width:100%; margin-bottom:15px;">
-      <table>
-        <thead>
-          <tr>
-            <th>Producto</th>
-            <th>Cantidad</th>
-            <th>Precio</th>
-            <th>Estado</th>
-            <th>Acción</th>
-          </tr>
-        </thead>
-        <tbody id="tablaProductos"></tbody>
-      </table>
-      <p class="total" id="total" style="margin-top:15px;"></p>
-    </div>
-
-    <footer>
-      <p>CloudStock · Computación en la Nube · <span id="anio"></span></p>
-    </footer>
+<header>
+  <h1>☁️ CloudStock <small>Inventario en la Nube · Computación en la Nube, Unidad I · Autor: maximiliano munoz</small></h1>
+  <div id="user">
+    <span id="userInfo"></span>
+    <button id="btnLogin" class="hidden">Iniciar sesión con Google</button>
+    <button id="btnLogout" class="hidden">Salir</button>
   </div>
+</header>
 
-  <script>
-    // ===== DATOS INICIALES =====
-    let productos = [
-      { id: 1, nombre: "Café", cantidad: 20, precio: 3500 },
-      { id: 2, nombre: "Leche", cantidad: 15, precio: 1200 },
-      { id: 3, nombre: "Azúcar", cantidad: 8, precio: 900 }
-    ];
+<main>
+  <div id="msg"></div>
 
-    // ===== CARGAR DESDE LOCALSTORAGE =====
-    function cargarDatos() {
-      const guardados = localStorage.getItem("cloudstock_productos");
-      if (guardados) {
-        try { productos = JSON.parse(guardados); } catch(e) { console.warn("Error al leer datos"); }
-      }
+  <section class="card stats">
+    <div class="stat"><b id="sProductos">0</b><span>Productos</span></div>
+    <div class="stat"><b id="sUnidades">0</b><span>Unidades en stock</span></div>
+    <div class="stat"><b id="sValor">$0</b><span>Valor del inventario</span></div>
+    <div class="stat"><b id="sBajo">0</b><span>Con stock bajo (≤ 5)</span></div>
+  </section>
+
+  <section class="card">
+    <h2 id="formTitle" style="margin-top:0">Agregar producto</h2>
+    <p id="authHint" class="banner warn hidden">Puedes ver el inventario, pero para crear, editar o eliminar debes iniciar sesión con una cuenta autorizada.</p>
+    <form id="form" class="grid" novalidate>
+      <div><label for="nombre">Nombre</label><input id="nombre" maxlength="60" placeholder="Ej: Café molido"><div class="fe" id="e-nombre"></div></div>
+      <div><label for="categoria">Categoría</label>
+        <select id="categoria"><option>Abarrotes</option><option>Bebidas</option><option>Lácteos</option><option>Aseo</option><option>Otros</option></select><div class="fe"></div></div>
+      <div><label for="precio">Precio (CLP)</label><input id="precio" type="number" min="0" step="1" placeholder="0"><div class="fe" id="e-precio"></div></div>
+      <div><label for="stock">Stock inicial</label><input id="stock" type="number" min="0" step="1" placeholder="0"><div class="fe" id="e-stock"></div></div>
+      <div style="display:flex;gap:8px;padding-bottom:1.2em">
+        <button id="btnSave" type="submit">Agregar</button>
+        <button id="btnCancel" type="button" class="sec hidden">Cancelar</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="filters">
+      <div><label for="fBuscar">Buscar por nombre</label><input id="fBuscar" placeholder="Escribe para filtrar..."></div>
+      <div><label for="fCat">Categoría</label><select id="fCat"><option value="">Todas</option><option>Abarrotes</option><option>Bebidas</option><option>Lácteos</option><option>Aseo</option><option>Otros</option></select></div>
+      <div><label for="fEstado">Estado de stock</label><select id="fEstado"><option value="">Todos</option><option value="bajo">Stock bajo (1 a 5)</option><option value="cero">Sin stock</option><option value="ok">Stock normal (&gt; 5)</option></select></div>
+    </div>
+  </section>
+
+  <section class="card tw">
+    <table>
+      <thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="empty" class="empty hidden">No hay productos que coincidan.</div>
+  </section>
+</main>
+
+<script type="module">
+// ---------------------------------------------------------------
+// 1) CONFIGURACIÓN DE FIREBASE  (pegar aquí los datos de tu proyecto)
+//    Nota: estos valores NO son secretos; identifican el proyecto.
+//    La seguridad real la dan las REGLAS de Firestore (firestore.rules).
+// ---------------------------------------------------------------
+const firebaseConfig = {
+  apiKey: "AIzaSyDcxpdYEbrU1NcYjLV8W8Fwf4A9cPTINRA",
+  authDomain: "cloudstock-calbun.firebaseapp.com",
+  projectId: "cloudstock-calbun",
+  storageBucket: "cloudstock-calbun.firebasestorage.app",
+  messagingSenderId: "249736993449",
+  appId: "1:249736993449:web:5d9074f952fed5feda67b8"
+};
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp, runTransaction }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const $ = (id) => document.getElementById(id);
+const CATEGORIAS = ["Abarrotes", "Bebidas", "Lácteos", "Aseo", "Otros"];
+const STOCK_BAJO = 5;
+const TIMEOUT_MS = 8000;
+
+let productos = [];        // copia local de lo que hay en la nube
+let editandoId = null;     // id del producto en edición (null = creando)
+let usuario = null;        // usuario autenticado
+let db, auth, col;
+
+// ---------------- utilidades ----------------
+function mostrar(texto, tipo = "err", ms = 0) {
+  const d = document.createElement("div");
+  d.className = "banner " + tipo;
+  d.textContent = texto;
+  $("msg").replaceChildren(d);
+  if (ms) setTimeout(() => { if ($("msg").firstChild === d) $("msg").replaceChildren(); }, ms);
+}
+const clp = (n) => "$" + Number(n).toLocaleString("es-CL");
+
+// Si la red falla, Firestore deja la escritura "en cola" sin avisar.
+// Con este temporizador detectamos que no se pudo confirmar y avisamos al usuario.
+function conTimeout(promesa) {
+  return Promise.race([
+    promesa,
+    new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), TIMEOUT_MS))
+  ]);
+}
+function mensajeError(e) {
+  const c = e && e.code ? e.code : e && e.message;
+  if (c === "permission-denied") return "Sin permisos: inicia sesión con una cuenta autorizada.";
+  if (c === "timeout" || c === "unavailable" || !navigator.onLine) return "Problema de red: no se pudo confirmar la operación. Revisa tu conexión e inténtalo de nuevo.";
+  return "Error: " + (e && e.message ? e.message : c);
+}
+
+// ---------------- validación ----------------
+function validar(datos) {
+  const err = {};
+  const nombre = datos.nombre.trim();
+  if (nombre.length < 2 || nombre.length > 60) err.nombre = "El nombre debe tener entre 2 y 60 caracteres.";
+  const dup = productos.some(p => p.id !== editandoId && p.nombre.trim().toLowerCase() === nombre.toLowerCase());
+  if (!err.nombre && dup) err.nombre = "Ya existe un producto con ese nombre.";
+  if (datos.precio === "" || !Number.isInteger(Number(datos.precio)) || Number(datos.precio) < 0) err.precio = "El precio debe ser un entero mayor o igual a 0.";
+  if (datos.stock === "" || !Number.isInteger(Number(datos.stock)) || Number(datos.stock) < 0) err.stock = "El stock debe ser un entero mayor o igual a 0.";
+  if (!CATEGORIAS.includes(datos.categoria)) err.categoria = "Categoría no válida.";
+  return err;
+}
+function pintarErrores(err) {
+  for (const campo of ["nombre", "precio", "stock"]) {
+    $("e-" + campo).textContent = err[campo] || "";
+    $(campo).classList.toggle("invalid", !!err[campo]);
+  }
+}
+
+// ---------------- render ----------------
+function badge(stock) {
+  const b = document.createElement("span");
+  b.className = "badge " + (stock === 0 ? "b-zero" : stock <= STOCK_BAJO ? "b-low" : "b-ok");
+  b.textContent = stock === 0 ? "Sin stock" : stock <= STOCK_BAJO ? "Stock bajo" : "Normal";
+  return b;
+}
+function btn(texto, clase, fn, deshabilitado) {
+  const b = document.createElement("button");
+  b.textContent = texto; if (clase) b.className = clase;
+  b.disabled = !!deshabilitado; b.addEventListener("click", fn);
+  return b;
+}
+function filtrados() {
+  const q = $("fBuscar").value.trim().toLowerCase();
+  const cat = $("fCat").value, est = $("fEstado").value;
+  return productos.filter(p =>
+    (!q || p.nombre.toLowerCase().includes(q)) &&
+    (!cat || p.categoria === cat) &&
+    (!est || (est === "cero" && p.stock === 0) || (est === "bajo" && p.stock > 0 && p.stock <= STOCK_BAJO) || (est === "ok" && p.stock > STOCK_BAJO))
+  );
+}
+function render() {
+  const lista = filtrados();
+  const tb = $("tbody"); tb.replaceChildren();
+  const puedeEditar = !!usuario;
+  for (const p of lista) {
+    const tr = document.createElement("tr");
+    const td = (c) => { const t = document.createElement("td"); if (typeof c === "string") t.textContent = c; else t.append(...[].concat(c)); tr.append(t); return t; };
+    td(p.nombre); td(p.categoria); td(clp(p.precio));
+    const st = document.createElement("span"); st.className = "stock";
+    const num = document.createElement("b"); num.textContent = p.stock;
+    st.append(btn("−", "sec", () => cambiarStock(p.id, -1), !puedeEditar || p.stock === 0), num, btn("+", "sec", () => cambiarStock(p.id, +1), !puedeEditar));
+    td(st); td(badge(p.stock));
+    const ac = document.createElement("span"); ac.className = "actions";
+    ac.append(btn("Editar", "sec", () => iniciarEdicion(p.id), !puedeEditar), btn("Eliminar", "danger", () => eliminar(p), !puedeEditar));
+    td(ac);
+    tb.append(tr);
+  }
+  $("empty").classList.toggle("hidden", lista.length > 0);
+  $("sProductos").textContent = productos.length;
+  $("sUnidades").textContent = productos.reduce((a, p) => a + p.stock, 0);
+  $("sValor").textContent = clp(productos.reduce((a, p) => a + p.stock * p.precio, 0));
+  $("sBajo").textContent = productos.filter(p => p.stock <= STOCK_BAJO).length;
+}
+
+// ---------------- CRUD ----------------
+async function guardar(e) {
+  e.preventDefault();
+  if (!usuario) return mostrar("Debes iniciar sesión para modificar datos.", "warn");
+  const datos = { nombre: $("nombre").value, categoria: $("categoria").value, precio: $("precio").value, stock: $("stock").value };
+  const err = validar(datos); pintarErrores(err);
+  if (Object.keys(err).length) return mostrar("Corrige los campos marcados.", "err", 4000);
+  const limpio = { nombre: datos.nombre.trim(), categoria: datos.categoria, precio: Number(datos.precio), stock: Number(datos.stock) };
+  $("btnSave").disabled = true;
+  try {
+    if (editandoId) {
+      await conTimeout(updateDoc(doc(db, "productos", editandoId), { ...limpio, actualizadoEn: serverTimestamp() }));
+      mostrar("Producto actualizado.", "ok", 3000);
+    } else {
+      await conTimeout(addDoc(col, { ...limpio, creadoEn: serverTimestamp(), actualizadoEn: serverTimestamp() }));
+      mostrar("Producto agregado.", "ok", 3000);
     }
+    cancelarEdicion();
+  } catch (ex) { mostrar(mensajeError(ex)); }
+  finally { $("btnSave").disabled = false; }
+}
+function iniciarEdicion(id) {
+  const p = productos.find(x => x.id === id); if (!p) return;
+  editandoId = id;
+  $("nombre").value = p.nombre; $("categoria").value = p.categoria; $("precio").value = p.precio; $("stock").value = p.stock;
+  $("formTitle").textContent = "Editar producto"; $("btnSave").textContent = "Guardar cambios"; $("btnCancel").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function cancelarEdicion() {
+  editandoId = null; $("form").reset(); pintarErrores({});
+  $("formTitle").textContent = "Agregar producto"; $("btnSave").textContent = "Agregar"; $("btnCancel").classList.add("hidden");
+}
+async function eliminar(p) {
+  if (!confirm(`¿Eliminar "${p.nombre}"? Esta acción no se puede deshacer.`)) return;
+  try { await conTimeout(deleteDoc(doc(db, "productos", p.id))); mostrar("Producto eliminado.", "ok", 3000); }
+  catch (ex) { mostrar(mensajeError(ex)); }
+}
+// El stock se modifica con una transacción: lee el valor actual en la nube,
+// calcula el nuevo y rechaza si quedaría negativo (stock controlado).
+async function cambiarStock(id, delta) {
+  try {
+    await conTimeout(runTransaction(db, async (tx) => {
+      const ref = doc(db, "productos", id);
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw new Error("El producto ya no existe.");
+      const nuevo = snap.data().stock + delta;
+      if (nuevo < 0) throw new Error("El stock no puede ser negativo.");
+      tx.update(ref, { stock: nuevo, actualizadoEn: serverTimestamp() });
+    }));
+  } catch (ex) { mostrar(mensajeError(ex)); }
+}
 
-    function guardarDatos() {
-      localStorage.setItem("cloudstock_productos", JSON.stringify(productos));
-    }
+// ---------------- sesión ----------------
+function pintarSesion() {
+  $("btnLogin").classList.toggle("hidden", !!usuario);
+  $("btnLogout").classList.toggle("hidden", !usuario);
+  $("authHint").classList.toggle("hidden", !!usuario);
+  $("userInfo").textContent = usuario ? (usuario.displayName || usuario.email) + " · " : "Modo solo lectura · ";
+  for (const el of $("form").elements) el.disabled = !usuario;
+  render();
+}
 
-    // ===== RENDERIZAR TABLA =====
-    function renderizar(filtro = "") {
-      const tbody = document.getElementById("tablaProductos");
-      tbody.innerHTML = "";
-      const filtroLower = filtro.toLowerCase();
+// ---------------- arranque ----------------
+function iniciar() {
+  if (firebaseConfig.projectId === "PEGA_AQUI") {
+    mostrar("Falta configurar Firebase: pega los datos de tu proyecto en firebaseConfig (ver README).", "warn");
+    for (const el of $("form").elements) el.disabled = true;
+    return;
+  }
+  const app = initializeApp(firebaseConfig);
+  db = getFirestore(app); auth = getAuth(app); col = collection(db, "productos");
 
-      const filtrados = productos.filter(p => p.nombre.toLowerCase().includes(filtroLower));
+  // Lectura en tiempo real: cualquier cambio hecho desde otro dispositivo aparece aquí.
+  onSnapshot(query(col, orderBy("nombre")), (snap) => {
+    productos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    render();
+    if ($("msg").firstChild && $("msg").firstChild.dataset && $("msg").firstChild.dataset.red) $("msg").replaceChildren();
+  }, (e) => mostrar("No se pudieron leer los datos: " + mensajeError(e)));
 
-      if (filtrados.length === 0) {
-        tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; color:#718096;'>No hay productos</td></tr>";
-      }
+  onAuthStateChanged(auth, (u) => { usuario = u; pintarSesion(); });
+  $("btnLogin").addEventListener("click", () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => mostrar("No se pudo iniciar sesión: " + e.message)));
+  $("btnLogout").addEventListener("click", () => signOut(auth));
+}
 
-      filtrados.forEach(p => {
-        const estado = p.cantidad < 10
-          ? "<span class='stock-bajo'>⚠ Stock bajo</span>"
-          : "<span class='stock-ok'>✔ OK</span>";
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${p.nombre}</td>
-          <td>${p.cantidad}</td>
-          <td>$${p.precio.toLocaleString('es-CL')}</td>
-          <td>${estado}</td>
-          <td><button class="eliminar" onclick="eliminarProducto(${p.id})">Eliminar</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      const total = productos.reduce((sum, p) => sum + (p.cantidad * p.precio), 0);
-      document.getElementById("total").textContent = `Valor total del inventario: $${total.toLocaleString('es-CL')}`;
-    }
-
-    // ===== AGREGAR PRODUCTO =====
-    document.getElementById("formProducto").addEventListener("submit", function(e) {
-      e.preventDefault();
-      const nombre = document.getElementById("nombre").value.trim();
-      const cantidad = parseInt(document.getElementById("cantidad").value);
-      const precio = parseFloat(document.getElementById("precio").value);
-      const msg = document.getElementById("mensaje");
-
-      if (!nombre || isNaN(cantidad) || isNaN(precio) || cantidad < 0 || precio < 0) {
-        msg.className = "error";
-        msg.textContent = "❌ Datos inválidos. Revisa los campos.";
-        return;
-      }
-
-      const nuevoId = productos.length > 0 ? Math.max(...productos.map(p => p.id)) + 1 : 1;
-      productos.push({ id: nuevoId, nombre, cantidad, precio });
-      guardarDatos();
-      renderizar(document.getElementById("filtro").value);
-      this.reset();
-
-      msg.className = "ok";
-      msg.textContent = `✅ Producto "${nombre}" agregado correctamente.`;
-      setTimeout(() => { msg.style.display = "none"; }, 3000);
-    });
-
-    // ===== ELIMINAR PRODUCTO =====
-    function eliminarProducto(id) {
-      if (!confirm("¿Eliminar este producto?")) return;
-      productos = productos.filter(p => p.id !== id);
-      guardarDatos();
-      renderizar(document.getElementById("filtro").value);
-    }
-
-    // ===== FILTRO =====
-    document.getElementById("filtro").addEventListener("input", function() {
-      renderizar(this.value);
-    });
-
-    // ===== INICIALIZAR =====
-    document.getElementById("anio").textContent = new Date().getFullYear();
-    cargarDatos();
-    renderizar();
-  </script>
+$("form").addEventListener("submit", guardar);
+$("btnCancel").addEventListener("click", cancelarEdicion);
+for (const id of ["fBuscar", "fCat", "fEstado"]) $(id).addEventListener("input", render);
+window.addEventListener("offline", () => { const d = document.createElement("div"); d.className = "banner err"; d.dataset.red = "1"; d.textContent = "Sin conexión a Internet. Los cambios no se guardarán hasta recuperarla."; $("msg").replaceChildren(d); });
+window.addEventListener("online", () => mostrar("Conexión recuperada.", "ok", 3000));
+pintarSesion();
+iniciar();
+</script>
 </body>
 </html>
