@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function esEditor() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'maxixdjejeelcrak0@gmail.com'
+        ];
+    }
+
+    function valido(d) {
+      return d.keys().hasOnly(['nombre', 'categoria', 'precio', 'stock', 'creadoEn', 'actualizadoEn'])
+        && d.nombre is string && d.nombre.size() >= 2 && d.nombre.size() <= 60
+        && d.categoria in ['Abarrotes', 'Bebidas', 'Lácteos', 'Aseo', 'Otros']
+        && d.precio is int && d.precio >= 0 && d.precio <= 100000000
+        && d.stock is int && d.stock >= 0 && d.stock <= 1000000
+        && d.creadoEn is timestamp && d.actualizadoEn is timestamp;
+    }
+
+    match /productos/{id} {
+      allow read: if true;
+      allow create: if esEditor() && valido(request.resource.data);
+      allow update: if esEditor() && valido(request.resource.data);
+      allow delete: if esEditor();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
